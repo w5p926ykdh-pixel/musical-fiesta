@@ -69,7 +69,7 @@ struct ContentView: View {
                                     .font(.system(size: 42, weight: .light))
                                     .foregroundStyle(.secondary)
                                 Text("Your library is empty")
-                                    .font(.title3.semibold())
+                                    .font(.system(.title3, weight: .semibold))
                                 Text("Import a Windows .exe file. It will be copied into CinoEXE and stay available in your library.")
                                     .font(.body)
                                     .foregroundStyle(.secondary)
