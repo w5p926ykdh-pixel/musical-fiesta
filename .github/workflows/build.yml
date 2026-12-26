@@ -28,18 +28,18 @@ jobs:
         working-directory: Vendor/WineGlass
         run: |
           git clone --depth 1 https://github.com/jart/blink.git /tmp/blink
-          cp Vendor/blink/include/config.h /tmp/blink/config.h
+          cp Vendor/blink/include/config.h /tmp/blink/config.h.ios
           cd /tmp/blink
-          # Configure/build helper tools with the host compiler. The iOS SDK
-          # cannot compile host utilities such as Blink's flock helper.
+          # Configure host build helpers, then restore WineGlass's iOS config.
           CC=clang ./configure --disable-threads --disable-sockets --disable-jit
+          cp config.h.ios config.h
           IOS_CC="$(xcrun --sdk iphoneos -f clang)"
           IOS_AR="$(xcrun --sdk iphoneos -f ar)"
           IOS_CFLAGS="-O2 -arch arm64 -isysroot $(xcrun --sdk iphoneos --show-sdk-path) -miphoneos-version-min=17.0"
-          gmake -j$(sysctl -n hw.ncpu) CC="$IOS_CC" AR="$IOS_AR" CFLAGS="$IOS_CFLAGS" o//blink/blink.a
+          make -j$(sysctl -n hw.ncpu) CC="$IOS_CC" AR="$IOS_AR" CFLAGS="$IOS_CFLAGS" o//blink/blink.a
           mkdir -p "$GITHUB_WORKSPACE/Vendor/WineGlass/Vendor/blink/lib"
           cp o//blink/blink.a "$GITHUB_WORKSPACE/Vendor/WineGlass/Vendor/blink/lib/"
-          clang -c -std=c11 -O2 -arch arm64 \
+          "$IOS_CC" -c -std=c11 -O2 -arch arm64 \
             -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" \
             -miphoneos-version-min=17.0 \
             -D_FILE_OFFSET_BITS=64 -D_DARWIN_C_SOURCE -DTARGET_OS_IPHONE=1 \
