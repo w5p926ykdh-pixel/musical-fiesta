@@ -35,7 +35,7 @@ jobs:
           cp config.h.ios config.h
           IOS_CC="$(xcrun --sdk iphoneos -f clang)"
           IOS_AR="$(xcrun --sdk iphoneos -f ar)"
-          IOS_CFLAGS="-O2 -arch arm64 -isysroot $(xcrun --sdk iphoneos --show-sdk-path) -miphoneos-version-min=17.0"
+          IOS_CFLAGS="-O2 -arch arm64 -isysroot $(xcrun --sdk iphoneos --show-sdk-path) -miphoneos-version-min=17.0 -include time.h"
           gmake -j$(sysctl -n hw.ncpu) CC="$IOS_CC" AR="$IOS_AR" CFLAGS="$IOS_CFLAGS" o//blink/blink.a
           mkdir -p "$GITHUB_WORKSPACE/Vendor/WineGlass/Vendor/blink/lib"
           cp o//blink/blink.a "$GITHUB_WORKSPACE/Vendor/WineGlass/Vendor/blink/lib/"
