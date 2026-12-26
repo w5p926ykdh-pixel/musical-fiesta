@@ -24,6 +24,19 @@ jobs:
           git clone https://github.com/Contonion/WineGlass.git Vendor/WineGlass
           git -C Vendor/WineGlass checkout bf37a4d958c390c2fd6c59bbcc116a122a9bbdcd
 
+      - name: Fix iOS file-picker touch handling
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("Vendor/WineGlass/Sources/App/WGSceneDelegate.m")
+          s = p.read_text()
+          old = '    [self.metalView addGestureRecognizer:tap];'
+          new = '    tap.cancelsTouchesInView = NO; // Do not swallow UIButton taps such as Load .exe.\n    [self.metalView addGestureRecognizer:tap];'
+          if old not in s:
+              raise SystemExit("Expected tap-handler line not found; refusing an unsafe patch")
+          p.write_text(s.replace(old, new, 1))
+          PY
+
       - name: Build Blink interpreter for iOS ARM64
         working-directory: Vendor/WineGlass
         run: |
