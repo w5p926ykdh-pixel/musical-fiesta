@@ -33,8 +33,19 @@ struct ContentView: View {
                         .foregroundStyle(.white)
                 }.padding(.horizontal)
                 if files.isEmpty {
-                    ContentUnavailableView("No programs imported", systemImage: "shippingbox",
-                        description: Text("Choose a Windows .exe file to add it to your local library."))
+                    VStack(spacing: 10) {
+                        Image(systemName: "shippingbox")
+                            .font(.system(size: 38))
+                            .foregroundStyle(.secondary)
+                        Text("No programs imported")
+                            .font(.headline)
+                        Text("Choose a Windows .exe file to add it to your local library.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding()
                 } else {
                     List {
                         Section("Your programs") {
