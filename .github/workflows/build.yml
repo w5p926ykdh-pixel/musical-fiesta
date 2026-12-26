@@ -30,7 +30,7 @@ jobs:
           git clone --depth 1 https://github.com/jart/blink.git /tmp/blink
           cp Vendor/blink/include/config.h /tmp/blink/config.h.ios
           # Ensure the restored WineGlass config also disables JIT for standard sideloading.
-          printf "\\n#define DISABLE_JIT\\n" >> /tmp/blink/config.h.ios
+          printf '\n#define DISABLE_JIT\n' >> /tmp/blink/config.h.ios
           cd /tmp/blink
           # Configure host build helpers, then restore WineGlass's iOS config.
           CC=clang ./configure --disable-threads --disable-sockets --disable-jit
