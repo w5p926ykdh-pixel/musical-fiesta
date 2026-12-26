@@ -1,4 +1,4 @@
-name: Build CinoEXE IPA
+name: Build CinoEXE Windows Runtime IPA
 
 on:
   workflow_dispatch:
@@ -13,21 +13,60 @@ jobs:
   build:
     runs-on: macos-15
     steps:
-      - name: Checkout
+      - name: Checkout CinoEXE
         uses: actions/checkout@v4
+
       - name: Install XcodeGen
         run: brew install xcodegen
+
+      - name: Fetch pinned WineGlass execution engine
+        run: |
+          git clone https://github.com/Contonion/WineGlass.git Vendor/WineGlass
+          git -C Vendor/WineGlass checkout bf37a4d958c390c2fd6c59bbcc116a122a9bbdcd
+
+      - name: Build Blink interpreter for iOS ARM64
+        working-directory: Vendor/WineGlass
+        run: |
+          git clone --depth 1 https://github.com/jart/blink.git /tmp/blink
+          cp Vendor/blink/include/config.h /tmp/blink/config.h
+          cd /tmp/blink
+          ./configure CC="$(xcrun --sdk iphoneos -f clang)" \
+            AR="$(xcrun --sdk iphoneos -f ar)" \
+            CFLAGS="-O2 -arch arm64 -isysroot $(xcrun --sdk iphoneos --show-sdk-path) -miphoneos-version-min=17.0" \
+            --disable-threads --disable-sockets --disable-jit
+          gmake -j$(sysctl -n hw.ncpu) o//blink/blink.a
+          mkdir -p "$GITHUB_WORKSPACE/Vendor/WineGlass/Vendor/blink/lib"
+          cp o//blink/blink.a "$GITHUB_WORKSPACE/Vendor/WineGlass/Vendor/blink/lib/"
+          clang -c -std=c11 -O2 -arch arm64 \
+            -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" \
+            -miphoneos-version-min=17.0 \
+            -D_FILE_OFFSET_BITS=64 -D_DARWIN_C_SOURCE -DTARGET_OS_IPHONE=1 \
+            -I. -Iblink -include config.h \
+            "$GITHUB_WORKSPACE/Vendor/WineGlass/Vendor/blink/wg_blink_impl.c" \
+            -o "$GITHUB_WORKSPACE/Vendor/WineGlass/Vendor/blink/lib/wg_blink_impl.o"
+
+      - name: Configure CinoEXE app identity
+        working-directory: Vendor/WineGlass
+        run: |
+          sed -i '' 's/com.wineglass.app/dev.cino.exe/g' project.yml
+          sed -i '' '/DEVELOPMENT_TEAM:/d' project.yml
+          sed -i '' 's/WineGlass/CinoEXE/g' Sources/App/Info.plist
+
       - name: Generate Xcode project
+        working-directory: Vendor/WineGlass
         run: xcodegen generate
-      - name: Build unsigned app
+
+      - name: Build unsigned iOS app
+        working-directory: Vendor/WineGlass
         run: |
           xcodebuild \
-            -project CinoEXE.xcodeproj \
-            -scheme CinoEXE \
+            -project WineGlass.xcodeproj \
+            -scheme WineGlass \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath build \
+            -derivedDataPath "$GITHUB_WORKSPACE/build" \
             CODE_SIGNING_ALLOWED=NO
+
       - name: Package IPA
         run: |
           APP_PATH="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
@@ -35,6 +74,7 @@ jobs:
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
           zip -r CinoEXE-unsigned.ipa Payload
+
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
