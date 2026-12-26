@@ -1,20 +1,29 @@
 # CinoEXE
 
-Experimental Windows `.exe` compatibility environment for iPad.
+CinoEXE is intended to run Windows `.exe` programs locally on iPadOS.
 
-## Current milestone
+## Current status
 
-This commit creates the native iPad app shell and a GitHub Actions workflow that packages an unsigned IPA. The app can import and list executable files locally.
+The current app is only a document importer and file library. **It does not execute Windows programs yet.** Do not treat the current IPA as an emulator.
 
-**Important:** this milestone does not execute Windows programs yet. Running arbitrary Windows software requires a CPU emulator and a substantial Windows API compatibility layer. iPadOS also restricts executable memory/JIT, so this project will target an interpreter-based approach and compatibility will be limited.
+## Runtime direction
 
-## Build
+The selected prototype backend is [WineGlass](https://github.com/Contonion/WineGlass), an Apache-2.0 iOS project containing:
 
-Push to `main` or run the **Build CinoEXE IPA** workflow manually. Download the `CinoEXE-unsigned-ipa` artifact from the completed workflow.
+- Windows PE/PE32+ executable loading
+- x86/x86-64 instruction execution through Blink
+- A growing Win32 API compatibility layer
+- iOS file access and Metal-based window rendering
 
-## Target
+WineGlass is an experimental compatibility layer, not a complete Windows installation. Its upstream project reports partial application compatibility, and some builds use JIT functionality that may require capabilities unavailable to an ordinary sideloaded app. A no-JIT build must be verified on a real iPad before it can be advertised as supported.
 
-- iPadOS 16.4+
-- SwiftUI
-- Local document import
-- No JIT entitlement assumed
+## Build status
+
+The existing GitHub Actions workflow still builds the file-library prototype. It does **not** package WineGlass yet.
+
+## Device target
+
+- iPadOS 17+
+- Apple Silicon / ARM64
+- Local files only
+- No claim of universal `.exe` compatibility
