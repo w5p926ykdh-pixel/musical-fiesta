@@ -30,11 +30,13 @@ jobs:
           git clone --depth 1 https://github.com/jart/blink.git /tmp/blink
           cp Vendor/blink/include/config.h /tmp/blink/config.h
           cd /tmp/blink
-          ./configure CC="$(xcrun --sdk iphoneos -f clang)" \
-            AR="$(xcrun --sdk iphoneos -f ar)" \
-            CFLAGS="-O2 -arch arm64 -isysroot $(xcrun --sdk iphoneos --show-sdk-path) -miphoneos-version-min=17.0" \
-            --disable-threads --disable-sockets --disable-jit
-          gmake -j$(sysctl -n hw.ncpu) o//blink/blink.a
+          # Configure/build helper tools with the host compiler. The iOS SDK
+          # cannot compile host utilities such as Blink's flock helper.
+          CC=clang ./configure --disable-threads --disable-sockets --disable-jit
+          IOS_CC="$(xcrun --sdk iphoneos -f clang)"
+          IOS_AR="$(xcrun --sdk iphoneos -f ar)"
+          IOS_CFLAGS="-O2 -arch arm64 -isysroot $(xcrun --sdk iphoneos --show-sdk-path) -miphoneos-version-min=17.0"
+          gmake -j$(sysctl -n hw.ncpu) CC="$IOS_CC" AR="$IOS_AR" CFLAGS="$IOS_CFLAGS" o//blink/blink.a
           mkdir -p "$GITHUB_WORKSPACE/Vendor/WineGlass/Vendor/blink/lib"
           cp o//blink/blink.a "$GITHUB_WORKSPACE/Vendor/WineGlass/Vendor/blink/lib/"
           clang -c -std=c11 -O2 -arch arm64 \
